@@ -398,8 +398,8 @@ table{border-collapse:collapse;min-width:740px}th{background:#e6f7fb;color:#0230
 
     <div class="info-box">
       <strong>機加酒與租車摘要：</strong><br>
-      • <strong>去程機票：</strong>2027/02/08（一）華信 AE-365｜松山 08:15 → 澎湖 09:15｜代號 <strong>5GGIMM</strong>（託運 10 kg、三邊和 ≤ 180 cm）<br>
-      • <strong>回程機票：</strong>2027/02/13（六）華信 AE-2376｜澎湖 19:00 → 松山 19:55｜代號 <strong>EXHHSR</strong>（劃位須帶原購票信用卡）<br>
+      • <strong>去程機票：</strong>2027/02/08（一）華信 AE-365｜松山 08:15 → 澎湖 09:15（託運 10 kg、三邊和 ≤ 180 cm）<br>
+      • <strong>回程機票：</strong>2027/02/13（六）華信 AE-2376｜澎湖 19:00 → 松山 19:55（劃位須帶原購票信用卡）<br>
       • <strong>住宿 5 晚：</strong>海角 203 特色民宿（馬公市安宅里 1-17 號，06-927-5062／許小姐 0934-318-580）｜入住 08:00–15:00、退房 11:00<br>
       • <strong>租車：</strong>澎湖長億租車（0972-855-277，08:00–18:00）｜Toyota Sienta 1.8 七人座｜6 天 NT$10,794（未付）｜油資暫估 NT$900（均分）
     </div>
@@ -651,14 +651,14 @@ table{border-collapse:collapse;min-width:740px}th{background:#e6f7fb;color:#0230
 <script>
 const STORAGE_KEY = 'penghu_fishing_2027_v2';
 const defaultExpenses = [
-  { id: 1, name: '去程機票 AE-365（盧志鴻・全票）', cat: '機票', amount: 2234, status: 'paid', split: '盧', note: '5GGIMM｜8032339362612' },
-  { id: 2, name: '去程機票 AE-365（李士誠・敬老）', cat: '機票', amount: 1117, status: 'paid', split: '士誠', note: '5GGIMM｜8032339362613' },
-  { id: 3, name: '去程機票 AE-365（李金龍・敬老）', cat: '機票', amount: 1117, status: 'paid', split: '金龍', note: '5GGIMM｜8032339362614' },
-  { id: 4, name: '回程機票 AE-2376（盧志鴻・全票）', cat: '機票', amount: 2128, status: 'paid', split: '盧', note: 'EXHHSR｜8032339369218' },
-  { id: 5, name: '回程機票 AE-2376（李士誠・敬老）', cat: '機票', amount: 1064, status: 'paid', split: '士誠', note: 'EXHHSR｜8032339369219' },
-  { id: 6, name: '回程機票 AE-2376（李金龍・敬老）', cat: '機票', amount: 1064, status: 'paid', split: '金龍', note: 'EXHHSR｜8032339369220' },
-  { id: 7, name: '海角 203 民宿｜標準四人房（5 晚）', cat: '住宿', amount: 7874.95, status: 'paid', split: '盧+士誠', note: '73607362226048' },
-  { id: 8, name: '海角 203 民宿｜標準雙人房（5 晚）', cat: '住宿', amount: 5437.50, status: 'paid', split: '金龍', note: '73607361236078' },
+  { id: 1, name: '去程機票 AE-365（盧志鴻・全票）', cat: '機票', amount: 2234, status: 'paid', split: '盧', note: '' },
+  { id: 2, name: '去程機票 AE-365（李士誠・敬老）', cat: '機票', amount: 1117, status: 'paid', split: '士誠', note: '' },
+  { id: 3, name: '去程機票 AE-365（李金龍・敬老）', cat: '機票', amount: 1117, status: 'paid', split: '金龍', note: '' },
+  { id: 4, name: '回程機票 AE-2376（盧志鴻・全票）', cat: '機票', amount: 2128, status: 'paid', split: '盧', note: '' },
+  { id: 5, name: '回程機票 AE-2376（李士誠・敬老）', cat: '機票', amount: 1064, status: 'paid', split: '士誠', note: '' },
+  { id: 6, name: '回程機票 AE-2376（李金龍・敬老）', cat: '機票', amount: 1064, status: 'paid', split: '金龍', note: '' },
+  { id: 7, name: '海角 203 民宿｜標準四人房（5 晚）', cat: '住宿', amount: 7874.95, status: 'paid', split: '盧+士誠', note: '' },
+  { id: 8, name: '海角 203 民宿｜標準雙人房（5 晚）', cat: '住宿', amount: 5437.50, status: 'paid', split: '金龍', note: '' },
   { id: 9, name: '長億租車 6 天（Sienta 1.8 七人座）', cat: '租車', amount: 10794, status: 'unpaid', split: '均分', note: '尚未付款｜日均 $1,799' },
   { id: 10, name: '油資暫估（6 天）', cat: '交通', amount: 900, status: 'unpaid', split: '均分', note: '實支結算' }
 ];
@@ -710,6 +710,19 @@ if (!localStorage.getItem(RENTAL_UNPAID_CORRECTION)) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
   }
   localStorage.setItem(RENTAL_UNPAID_CORRECTION, '1');
+}
+// Privacy protection: remove old booking references / e-ticket numbers from previous
+// versions saved in this browser. No original identifier is held in this HTML.
+for (const expense of expenses) {
+  if (Number(expense.id) >= 1 && Number(expense.id) <= 8) expense.note = '';
+}
+localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+// Keep the agreed rental payment state in saved browser data.
+const rentalForPrivacyVersion = expenses.find(x => x.id === 9 && x.cat === '租車');
+if (rentalForPrivacyVersion) {
+  rentalForPrivacyVersion.status = 'unpaid';
+  rentalForPrivacyVersion.note = String(rentalForPrivacyVersion.note || '').replace(/已付清|已付款/g, '尚未付款');
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
 }
 let map, ferryMap, markers = [];
 const ferryCoords = {
