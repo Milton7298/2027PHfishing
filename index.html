@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 澎湖六天五夜釣遊簡報｜可編輯版 v2</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --bg: #f4f7f9;
+    --card: #ffffff;
+    --primary: #1a365d;
+    --accent: #0f766e;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --paid: #0f766e;
+    --unpaid: #b45309;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding-bottom: 60px;
+  }
+  header {
+    background: linear-gradient(135deg, #1a365d 0%, #0f766e 100%);
+    color: #fff;
+    padding: 18px 24px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+  .header-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.5px; }
+  header p { font-size: 0.84rem; opacity: 0.92; margin-top: 2px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-light { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+  .btn-light:hover { background: rgba(255,255,255,0.3); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #0d5e58; }
+  .btn-danger { background: #fee2e2; color: var(--danger); padding: 4px 8px; font-size: 0.78rem; }
+  .btn-danger:hover { background: #fecaca; }
+
+  nav.tabs {
+    max-width: 1220px;
+    margin: 18px auto 0;
+    padding: 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tab-btn {
+    background: #fff;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 10px 15px;
+    border-radius: 8px 8px 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: none;
+  }
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--primary);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 -2px 6px rgba(0,0,0,0.03);
+  }
+
+  main { max-width: 1220px; margin: 0 auto; padding: 0 16px; }
+  .slide {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0 10px 10px 10px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    margin-bottom: 20px;
+  }
+  .slide.active { display: block; }
+  .slide-title {
+    font-size: 1.22rem;
+    color: var(--primary);
+    margin-bottom: 6px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .slide-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 16px; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .kpi-card.warn { border-left-color: #d97706; }
+  .kpi-card.navy { border-left-color: var(--primary); }
+  .kpi-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+  .kpi-value { font-size: 1.42rem; font-weight: 700; color: var(--primary); }
+  .kpi-note { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+    margin-bottom: 16px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  tr:nth-child(even) td { background: #fafcfe; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .badge-main { background: #dbeafe; color: #1e40af; }
+  .badge-island { background: #ccfbf1; color: #0f766e; }
+  .badge-holiday { background: #fef3c7; color: #92400e; }
+  .badge-legal { background: #dcfce7; color: #166534; }
+  .badge-warn { background: #fee2e2; color: #991b1b; }
+
+  [contenteditable="true"] {
+    outline: none;
+    border-radius: 4px;
+    padding: 2px 4px;
+  }
+  [contenteditable="true"]:hover, [contenteditable="true"]:focus { background: #fef9c3; }
+
+  .edit-input {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 0.86rem;
+    font-family: inherit;
+    background: #fff;
+  }
+  .edit-input.amount { width: 110px; text-align: right; font-weight: 600; }
+  .edit-select {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5px 6px;
+    font-size: 0.84rem;
+    background: #fff;
+  }
+  .status-paid { background: #d1fae5; color: #065f46; border-color: #6ee7b7; font-weight: 600; }
+  .status-unpaid { background: #fef3c7; color: #92400e; border-color: #fcd34d; font-weight: 600; }
+
+  .summary-row td { background: #f1f5f9 !important; font-weight: 700; }
+  .person-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .person-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: #f8fafc;
+  }
+  .person-card h4 { color: var(--primary); margin-bottom: 4px; }
+
+  .map-layout {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 16px;
+  }
+  @media (max-width: 920px) { .map-layout { grid-template-columns: 1fr; } }
+  .map-box {
+    width: 100%;
+    height: 510px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    z-index: 1;
+  }
+  .map-panel {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    max-height: 510px;
+    overflow-y: auto;
+  }
+  .map-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .filter-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .spot-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 0.83rem;
+  }
+  .spot-item:hover { border-color: var(--accent); background: #f0fdfa; }
+  .spot-item .spot-name { font-weight: 700; color: var(--primary); display: flex; justify-content: space-between; gap: 6px; }
+  .spot-item .spot-meta { color: var(--muted); font-size: 0.77rem; margin-top: 2px; }
+  .spot-links a { font-size: 0.75rem; color: var(--accent); text-decoration: none; margin-right: 8px; }
+  .spot-links a:hover { text-decoration: underline; }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  .info-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+    margin-bottom: 16px;
+  }
+  .check-list { list-style: none; }
+  .check-list li {
+    padding: 8px 10px;
+    border-bottom: 1px dashed var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.9rem;
+  }
+  .check-list input[type="checkbox"] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 2000;
+  }
+  .toast.show { opacity: 0.95; }
+
+  @media print {
+    header, nav.tabs, .btn, .map-filters { display: none !important; }
+    .slide { display: block !important; border: none; box-shadow: none; page-break-after: always; }
+    body { background: #fff; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1 contenteditable="true">2027 澎湖六天五夜釣遊簡報（2/8～2/13）v2</h1>
+      <p contenteditable="true">盧志鴻（駕駛）、李士誠、李金龍｜海角 203 民宿｜Toyota Sienta 1.8 七人座（長億租車）</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-light" onclick="saveToLocal()">💾 儲存變更</button>
+      <button class="btn btn-light" onclick="downloadUpdatedHTML()">⬇️ 下載已修改 HTML</button>
+      <button class="btn btn-light" onclick="window.print()">🖨️ 列印／PDF</button>
+      <button class="btn btn-light" onclick="resetData()">↩️ 還原預設</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-overview', this)">1. 總覽與資訊</button>
+  <button class="tab-btn" onclick="showTab('tab-itinerary', this)">2. 六天釣遊行程</button>
+  <button class="tab-btn" onclick="showTab('tab-spots', this)">3. 本島背風釣點列表</button>
+  <button class="tab-btn" onclick="showTab('tab-ferry-map', this)">4. 交通船地圖與航線</button>
+  <button class="tab-btn" onclick="showTab('tab-map', this)">5. 釣點總地圖</button>
+  <button class="tab-btn" onclick="showTab('tab-budget', this)">6. 可編輯費用分帳表</button>
+  <button class="tab-btn" onclick="showTab('tab-checklist', this)">7. 行前檢核</button>
+</nav>
+
+<main>
+  <!-- Tab 1: Overview -->
+  <section id="tab-overview" class="slide active">
+    <div class="slide-title">
+      <span>行程總覽與關鍵資訊</span>
+      <span class="badge badge-main">可編輯簡報 v2</span>
+    </div>
+    <p class="slide-sub">已整合本島背風釣點列表、合適交通船地圖與航線、可編輯費用分帳表（已付／未付、金額即時重算）。</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card navy">
+        <div class="kpi-label">旅遊日期（6 天 5 夜）</div>
+        <div class="kpi-value">2027/02/08–13</div>
+        <div class="kpi-note">2/8～2/10 春節連假；2/11 起平日</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">目前列帳總費用</div>
+        <div class="kpi-value" id="overview-total">$0</div>
+        <div class="kpi-note" id="overview-paid-note">已付 $0｜未付 $0</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">住宿免費取消期限</div>
+        <div class="kpi-value">2027/02/01</div>
+        <div class="kpi-note">18:00 前免費取消</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">2 月澎湖氣候基準</div>
+        <div class="kpi-value">約 16.2°C</div>
+        <div class="kpi-note">東北季風體感約 9°C</div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>機加酒與租車摘要：</strong><br>
+      • <strong>去程機票：</strong>2027/02/08（一）華信 AE-365｜松山 08:15 → 澎湖 09:15｜代號 <strong>5GGIMM</strong>（託運 10 kg、三邊和 ≤ 180 cm）<br>
+      • <strong>回程機票：</strong>2027/02/13（六）華信 AE-2376｜澎湖 19:00 → 松山 19:55｜代號 <strong>EXHHSR</strong>（劃位須帶原購票信用卡）<br>
+      • <strong>住宿 5 晚：</strong>海角 203 特色民宿（馬公市安宅里 1-17 號，06-927-5062／許小姐 0934-318-580）｜入住 08:00–15:00、退房 11:00<br>
+      • <strong>租車：</strong>澎湖長億租車（0972-855-277，08:00–18:00）｜Toyota Sienta 1.8 七人座｜6 天 NT$10,794｜油資暫估 NT$900（均分）
+    </div>
+  </section>
+
+  <!-- Tab 2: Itinerary -->
+  <section id="tab-itinerary" class="slide">
+    <div class="slide-title">
+      <span>六天五夜釣遊主行程（不含餐飲）</span>
+      <span class="badge badge-island">點選文字即可直接修改</span>
+    </div>
+    <p class="slide-sub">白天滿潮為依農曆初三～初八推估之約略區間（2027 年 1 月中旬後須對照中央氣象署正式預報複核）。</p>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>日期／屬性</th>
+            <th>類型</th>
+            <th>主釣點／備點（距民宿參考）</th>
+            <th>交通與核心時段</th>
+            <th>白天滿潮（推估）</th>
+            <th>作釣重點與風險提醒</th>
+          </tr>
+        </thead>
+        <tbody contenteditable="true">
+          <tr>
+            <td><strong>Day 1</strong> 2/8（一）初三<br><span class="badge badge-holiday">春節連假</span></td>
+            <td><span class="badge badge-main">本島・澎南</span></td>
+            <td><strong>評估：</strong>鎖港灘頭（17 分／11 km）<br><strong>備點：</strong>風櫃東（22 分）、鎖港碼頭（15 分）</td>
+            <td>09:15 落地、09:30 取車 → 海角 203 放行李與冷凍餌 → <strong>釣魚人量販</strong>（4 分／2.4 km）補餌</td>
+            <td><strong>12:00～13:00</strong></td>
+            <td>鎖港灘頭礁岩濕滑、冬季浪大；風強轉風櫃東或鎖港碼頭（港內水偏雜，欲帶魚拋港外活水段）</td>
+          </tr>
+          <tr>
+            <td><strong>Day 2</strong> 2/9（二）初四<br><span class="badge badge-holiday">春節連假</span></td>
+            <td><span class="badge badge-island">離島・南海</span></td>
+            <td><strong>桶盤嶼</strong>（桶盤碼頭平緩處）</td>
+            <td>南海遊客中心（10 分）→ <strong>馬公之星 08:30 去 / 16:30 回</strong></td>
+            <td><strong>12:45～13:50</strong></td>
+            <td>單程約 20 分；留意碼頭平整度，無車可躲風，備足保暖層與折疊椅</td>
+          </tr>
+          <tr>
+            <td><strong>Day 3</strong> 2/10（三）初五<br><span class="badge badge-holiday">連假最後日</span></td>
+            <td><span class="badge badge-island">離島・東海</span></td>
+            <td><strong>鳥嶼</strong>（鳥嶼漁港）</td>
+            <td>岐頭漁港（15 分）→ <strong>鳥嶼號 07:15 去 / 16:30 回</strong></td>
+            <td><strong>13:30～14:40</strong></td>
+            <td>體能負荷最高日；可改 <strong>11:30 去</strong> 或 <strong>13:30 回</strong> 保留體力</td>
+          </tr>
+          <tr>
+            <td><strong>Day 4</strong> 2/11（四）初六<br>平日</td>
+            <td><span class="badge badge-main">本島・西嶼</span></td>
+            <td><strong>主點：</strong>赤馬漁港涼亭（34 分）<br><strong>備點：</strong>內垵南漁港（南下 7 分）</td>
+            <td>全日自駕「以車為基地」，沿 203 縣道進出</td>
+            <td><strong>14:20～15:30</strong></td>
+            <td>西側側風強轉內垵南背風面；<strong>僅限港內平坦水泥堤，勿上消波塊</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Day 5</strong> 2/12（五）初七<br>平日</td>
+            <td><span class="badge badge-island">離島・南海</span></td>
+            <td><strong>虎井嶼</strong>（虎井港區平緩處）</td>
+            <td>南海遊客中心 → <strong>藍寶之星 09:30 去 / 17:00 回</strong></td>
+            <td><strong>15:10～16:20</strong></td>
+            <td>唯一早去晚回日；<strong>開船前 10 分鐘現場買票</strong>；島上貓多，餌箱加蓋</td>
+          </tr>
+          <tr>
+            <td><strong>Day 6</strong> 2/13（六）初八<br>平日・返台</td>
+            <td><span class="badge badge-main">本島・北環／西嶼</span></td>
+            <td><strong>通樑漁港</strong>（21 分）↔ 跨海大橋 ↔ <strong>竹灣漁港</strong>（續開 10 分）</td>
+            <td>11:00 前退房 → <strong>14:15 前收竿</strong> → 16:30–17:00 長億還車 → 19:00 起飛</td>
+            <td><strong>16:00～17:15</strong><br>（上午乾潮）</td>
+            <td>建議上午先往水深避風的竹灣（2026/12 新突堤 50m），午間漲潮折返通樑收尾</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Tab 3: Mainland Sheltered Spots List -->
+  <section id="tab-spots" class="slide">
+    <div class="slide-title">
+      <span>澎湖本島冬季東北季風背風／遮蔽釣點列表</span>
+      <span class="badge badge-main">共 17 處（含 2 處合法商港）</span>
+    </div>
+    <p class="slide-sub">距離與車程為自海角 203 民宿起算參考值；法規狀態依 2026 年查核之漁業署名單與臺灣港務公司公告。</p>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>分區</th>
+            <th>點位名稱</th>
+            <th>車程／距離</th>
+            <th>背風度</th>
+            <th>腳路與地形</th>
+            <th>釣法、水質與實況重點</th>
+            <th>法規狀態</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>馬公內灣</td><td><strong>石泉漁港</strong></td><td>11 分／4.8 km</td><td>極高</td><td>小型平緩漁港</td><td>浮磯、前打；近蚵棚常見黑鯛</td><td>未公告開放</td></tr>
+          <tr><td>馬公內灣</td><td><strong>案山漁港</strong></td><td>11 分／4.8 km</td><td>極高</td><td>平坦碼頭</td><td>浮磯、前打；岸邊輪胎多藏小石斑</td><td>未公告開放</td></tr>
+          <tr><td>馬公內灣</td><td><strong>菜園漁港</strong></td><td>13 分／5.4 km</td><td>極高</td><td>平坦碼頭＋遮棚</td><td>浮磯、前打；蚵農清洗吸引烏魚黑鯛</td><td>未公告開放</td></tr>
+          <tr><td>澎南南岸</td><td><strong>烏崁魚港</strong></td><td>13 分／7.5 km</td><td>中</td><td>清幽小漁港</td><td>可閃東北風，魚況較普通</td><td>未公告開放</td></tr>
+          <tr><td>澎南南岸</td><td><strong>鎖港碼頭／漁港</strong></td><td>14–15 分／9.6 km</td><td>高</td><td>平坦寬堤＋廣場</td><td>沉底、前打、浮磯；<strong>港內水偏雜</strong>，拋港外活水段</td><td>未公告開放</td></tr>
+          <tr><td>澎南南岸</td><td><strong>山水漁港</strong></td><td>17 分／9.8 km</td><td>高</td><td>港內平／外消波塊</td><td>深場且水質較鎖港清澈</td><td>未公告開放</td></tr>
+          <tr><td>澎南南岸</td><td><strong>井垵漁港</strong></td><td>17 分／10.4 km</td><td>高</td><td>港內平坦</td><td>前打、浮磯；魚量偏少，列備案</td><td>未公告開放</td></tr>
+          <tr><td>澎南南岸</td><td><strong>嵵裡漁港</strong></td><td>19 分／12.0 km</td><td>高</td><td>港內平緩</td><td>港內魚體偏小，大魚偏外堤</td><td>未公告開放</td></tr>
+          <tr><td>澎南南岸</td><td><strong>風櫃東漁港</strong></td><td>22 分／14.9 km</td><td>中高</td><td>平坦寬堤＋紅涼亭</td><td>前打範圍大、港嘴浮磯；偶見大軟絲</td><td>未公告開放</td></tr>
+          <tr><td>北環／西嶼</td><td><strong>通樑漁港</strong></td><td>21 分／14.4 km</td><td>中高（朝南）</td><td>堤平＋公共涼亭</td><td><strong>退潮底泥露白</strong>，宜抓漲潮前後</td><td>未公告開放</td></tr>
+          <tr><td>北環／西嶼</td><td><strong>竹灣漁港</strong></td><td>25 分／19.1 km</td><td>高（內灣）</td><td>內側寬平水泥堤</td><td>2026/12/03 突堤延伸 50m 完工，避開航道</td><td>未公告開放</td></tr>
+          <tr><td>北環／西嶼</td><td><strong>池西漁港</strong></td><td>~32 分／~24 km</td><td>中高</td><td>平堤＋二層木涼亭</td><td>聯外巷窄，Sienta 會車放慢</td><td>未公告開放</td></tr>
+          <tr><td>北環／西嶼</td><td><strong>赤馬漁港涼亭</strong></td><td>34 分／26.2 km</td><td>中高</td><td>寬平堤＋綠瓦涼亭</td><td>水清舒適，強風日易遇側風</td><td>未公告開放</td></tr>
+          <tr><td>北環／西嶼</td><td><strong>內垵南漁港</strong></td><td>37 分／28.1 km</td><td>高</td><td>港內平堤（禁肉粽）</td><td>經典背北風深場；僅限港內平堤</td><td>未公告開放</td></tr>
+          <tr><td>北環／西嶼</td><td><strong>外垵漁港</strong></td><td>38 分／30.6 km</td><td>高</td><td>港區大、泊區平緩</td><td>北側山勢擋風；漁船密集，避開航道</td><td>未公告開放</td></tr>
+          <tr><td>官方商港</td><td><strong>馬公港・馬公碼頭</strong></td><td>13 分／5.4 km</td><td>極高</td><td>平整商港岸壁</td><td>#2、#4–#8 碼頭；須穿<strong>附哨救生衣＋防滑鞋</strong></td><td><span class="badge badge-legal">官方公告開放</span></td></tr>
+          <tr><td>官方商港</td><td><strong>龍門尖山碼頭</strong></td><td>19 分／13.1 km</td><td>中高</td><td>平整商港岸壁</td><td>#1–#6、#9–#10；須穿<strong>附哨救生衣＋防滑鞋</strong></td><td><span class="badge badge-legal">官方公告開放</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Tab 4: Ferry Map -->
+  <section id="tab-ferry-map" class="slide">
+    <div class="slide-title">
+      <span>合適交通船地圖與航線（2/9 桶盤、2/10 鳥嶼、2/12 虎井）</span>
+      <span class="badge badge-island">早去晚回＋避開瓦斯船</span>
+    </div>
+    <p class="slide-sub">地圖顯示登船碼頭、航線連線與登島港區；點擊卡片或航線標記可檢視班次、票價與購票限制。</p>
+
+    <div class="legend-bar">
+      <span><i class="legend-dot" style="background:#0f766e;"></i>2/9 桶盤航線（南海 ↔ 桶盤）</span>
+      <span><i class="legend-dot" style="background:#2563eb;"></i>2/10 鳥嶼航線（岐頭 ↔ 鳥嶼）</span>
+      <span><i class="legend-dot" style="background:#9333ea;"></i>2/12 虎井航線（南海 ↔ 虎井）</span>
+      <span><i class="legend-dot" style="background:#d97706;"></i>民宿／補餌基地</span>
+    </div>
+
+    <div class="map-layout">
+      <div id="ferry-map" class="map-box"></div>
+      <div class="map-panel">
+        <div class="spot-item" onclick="focusFerry('tongpan')">
+          <div class="spot-name"><span>2/9（二）桶盤嶼・馬公之星 168</span><span style="color:#0f766e;">● 南海線</span></div>
+          <div class="spot-meta">登船：南海遊客中心（約 10 分）→ 桶盤碼頭<br>建議：08:30 去 / 16:30 回（8 hr）<br>票價：全票 $240／65歲↑半票 $120（建議買單程）</div>
+          <div class="spot-links"><a href="https://www.google.com/maps/dir/?api=1&origin=23.5787,119.6041&destination=23.5648,119.5637&travelmode=driving" target="_blank">開車往南海</a></div>
+        </div>
+        <div class="spot-item" onclick="focusFerry('niaoyu')">
+          <div class="spot-name"><span>2/10（三）鳥嶼・鳥嶼號</span><span style="color:#2563eb;">● 東海線</span></div>
+          <div class="spot-meta">登船：白沙岐頭漁港（約 15 分）→ 鳥嶼漁港<br>建議：07:15 去 / 16:30 回（彈性 11:30 / 13:30）<br>票價：單趟全票 $100／65歲↑半票 $50</div>
+          <div class="spot-links"><a href="https://www.google.com/maps/dir/?api=1&origin=23.5787,119.6041&destination=23.6537,119.6197&travelmode=driving" target="_blank">開車往岐頭</a></div>
+        </div>
+        <div class="spot-item" onclick="focusFerry('hujing')">
+          <div class="spot-name"><span>2/12（五）虎井嶼・藍寶之星 168</span><span style="color:#9333ea;">● 南海線</span></div>
+          <div class="spot-meta">登船：南海遊客中心（約 10 分）→ 虎井港<br>建議：09:30 去 / 17:00 回（7.5 hr）<br>票價：全票 $240／65歲↑半票 $120（<strong>開船前10分現場買</strong>）</div>
+          <div class="spot-links"><a href="https://www.google.com/maps/dir/?api=1&origin=23.5787,119.6041&destination=23.5648,119.5637&travelmode=driving" target="_blank">開車往南海</a></div>
+        </div>
+        <div class="info-box" style="margin-top:10px; margin-bottom:0;">
+          <strong>已排除航線備註：</strong><br>
+          • 2/10 週三桶盤遇載瓦斯日，改排鳥嶼。<br>
+          • 七美／東吉／花嶼冬季航程長或停航風險高，不列主力。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 5: All Spots Map -->
+  <section id="tab-map" class="slide">
+    <div class="slide-title"><span>本島與離島釣點總地圖（Google 地圖圖層）</span></div>
+    <p class="slide-sub">可依分類篩選並點擊標記開啟 Google 地圖或自民宿導航。</p>
+    <div class="map-filters">
+      <button class="filter-btn active" onclick="filterMap('all', this)">全部顯示</button>
+      <button class="filter-btn" onclick="filterMap('island', this)">離島釣點 (3)</button>
+      <button class="filter-btn" onclick="filterMap('main', this)">本島背風釣點 (10)</button>
+      <button class="filter-btn" onclick="filterMap('legal', this)">官方開放商港 (2)</button>
+      <button class="filter-btn" onclick="filterMap('base', this)">基地／補給／租車 (4)</button>
+    </div>
+    <div class="map-layout">
+      <div id="map" class="map-box"></div>
+      <div class="map-panel" id="spot-list"></div>
+    </div>
+  </section>
+
+  <!-- Tab 6: Editable Budget -->
+  <section id="tab-budget" class="slide">
+    <div class="slide-title">
+      <span>可編輯費用與三人分攤表（TWD）</span>
+      <button class="btn btn-primary" onclick="addExpenseRow()">＋ 新增費用項目</button>
+    </div>
+    <p class="slide-sub">可修改名稱、金額、分攤對象與切換「<strong>已付／未付</strong>」，合計與三人分攤即時重算。</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card navy"><div class="kpi-label">總費用合計</div><div class="kpi-value" id="budget-total">$0</div><div class="kpi-note" id="budget-count">共 0 筆</div></div>
+      <div class="kpi-card"><div class="kpi-label">已付金額</div><div class="kpi-value" style="color:var(--paid);" id="budget-paid">$0</div><div class="kpi-note" id="budget-paid-pct">0%</div></div>
+      <div class="kpi-card warn"><div class="kpi-label">未付／待付金額</div><div class="kpi-value" style="color:var(--unpaid);" id="budget-unpaid">$0</div><div class="kpi-note" id="budget-unpaid-pct">0%</div></div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:190px;">費用項目</th>
+            <th>分類</th>
+            <th class="num">金額 (TWD)</th>
+            <th>是否已付</th>
+            <th>分攤對象</th>
+            <th style="min-width:150px;">備註</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="budget-tbody"></tbody>
+        <tfoot>
+          <tr class="summary-row">
+            <td colspan="2">合計</td>
+            <td class="num" id="tfoot-total">$0</td>
+            <td colspan="4" id="tfoot-status">已付 $0 ｜ 未付 $0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <h3 style="color:var(--primary); margin:16px 0 6px;">三人應分攤金額試算（即時連動）</h3>
+    <div class="person-grid" id="person-summary"></div>
+  </section>
+
+  <!-- Tab 7: Checklist -->
+  <section id="tab-checklist" class="slide">
+    <div class="slide-title"><span>行前檢核表</span></div>
+    <ul class="check-list" id="checklist-ul">
+      <li><input type="checkbox" id="chk1" onchange="saveChecklist()"><label for="chk1"><strong>長億租車確認：</strong>0972-855-277／LINE 確認 2/8 09:30～2/13 18:00 實車為 <strong>Sienta 1.8 七人座</strong>、保險自負額、油品與接機方式。</label></li>
+      <li><input type="checkbox" id="chk2" onchange="saveChecklist()"><label for="chk2"><strong>2027/2 潮汐與船班複核：</strong>1 月中旬後對照中央氣象署正式潮汐表與春節船班公告（桶盤 06-9273808、鳥嶼 06-9916066、虎井 0932-758536）。</label></li>
+      <li><input type="checkbox" id="chk3" onchange="saveChecklist()"><label for="chk3"><strong>民宿與補餌確認：</strong>通知海角 203 抵達與冷凍餌需求；確認釣魚人量販（06-921-9958）初三～初五營業時間。</label></li>
+      <li><input type="checkbox" id="chk4" onchange="saveChecklist()"><label for="chk4"><strong>住宿退訂紅線：</strong>2027/02/01 18:00 前免費取消截止。</label></li>
+      <li><input type="checkbox" id="chk5" onchange="saveChecklist()"><label for="chk5"><strong>行李與證件：</strong>託運 10 kg、三邊和 ≤ 180 cm、行動電源隨身、3 人證件、駕照、<strong>原購票信用卡</strong>、船票零錢。</label></li>
+    </ul>
+  </section>
+</main>
+
+<div class="toast" id="toast">已儲存</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const STORAGE_KEY = 'penghu_fishing_2027_v2';
+const defaultExpenses = [
+  { id: 1, name: '去程機票 AE-365（盧志鴻・全票）', cat: '機票', amount: 2234, status: 'paid', split: '盧', note: '5GGIMM｜8032339362612' },
+  { id: 2, name: '去程機票 AE-365（李士誠・敬老）', cat: '機票', amount: 1117, status: 'paid', split: '士誠', note: '5GGIMM｜8032339362613' },
+  { id: 3, name: '去程機票 AE-365（李金龍・敬老）', cat: '機票', amount: 1117, status: 'paid', split: '金龍', note: '5GGIMM｜8032339362614' },
+  { id: 4, name: '回程機票 AE-2376（盧志鴻・全票）', cat: '機票', amount: 2128, status: 'paid', split: '盧', note: 'EXHHSR｜8032339369218' },
+  { id: 5, name: '回程機票 AE-2376（李士誠・敬老）', cat: '機票', amount: 1064, status: 'paid', split: '士誠', note: 'EXHHSR｜8032339369219' },
+  { id: 6, name: '回程機票 AE-2376（李金龍・敬老）', cat: '機票', amount: 1064, status: 'paid', split: '金龍', note: 'EXHHSR｜8032339369220' },
+  { id: 7, name: '海角 203 民宿｜標準四人房（5 晚）', cat: '住宿', amount: 7874.95, status: 'paid', split: '盧+士誠', note: '73607362226048' },
+  { id: 8, name: '海角 203 民宿｜標準雙人房（5 晚）', cat: '住宿', amount: 5437.50, status: 'paid', split: '金龍', note: '73607361236078' },
+  { id: 9, name: '長億租車 6 天（Sienta 1.8 七人座）', cat: '租車', amount: 10794, status: 'unpaid', split: '均分', note: '日均 $1,799' },
+  { id: 10, name: '油資暫估（6 天）', cat: '交通', amount: 900, status: 'unpaid', split: '均分', note: '實支結算' }
+];
+
+const mapSpots = [
+  { name: '海角 203 特色民宿', type: 'base', lat: 23.5787, lng: 119.6041, info: '安宅里 1-17 號｜06-927-5062', tag: '住宿基地' },
+  { name: '澎湖長億租車', type: 'base', lat: 23.5689, lng: 119.5895, info: '西文澳 95-1 號｜0972-855-277', tag: '租車行' },
+  { name: '釣魚人量販', type: 'base', lat: 23.5692, lng: 119.5875, info: '西文里 97-50 號｜最近約 4 分', tag: '補餌首選' },
+  { name: '澎湖漁世界釣具店', type: 'base', lat: 23.5658, lng: 119.5689, info: '海埔路 16 號｜06:30 開門', tag: '早開備援' },
+  { name: '桶盤嶼（桶盤碼頭）', type: 'island', lat: 23.5094, lng: 119.5171, info: '2/9（二）08:30 去 / 16:30 回', tag: '離島主力' },
+  { name: '鳥嶼（鳥嶼漁港）', type: 'island', lat: 23.6662, lng: 119.6606, info: '2/10（三）07:15 去 / 16:30 回', tag: '離島主力' },
+  { name: '虎井嶼（虎井港）', type: 'island', lat: 23.4922, lng: 119.5210, info: '2/12（五）09:30 去 / 17:00 回', tag: '離島主力' },
+  { name: '鎖港碼頭／漁港', type: 'main', lat: 23.5265, lng: 119.6058, info: '約 15 分｜背風大港', tag: '背風・高' },
+  { name: '鎖港灘頭', type: 'main', lat: 23.5185, lng: 119.6099, info: '約 17 分｜弱風評估', tag: '評估點' },
+  { name: '風櫃東漁港', type: 'main', lat: 23.5402, lng: 119.5500, info: '約 22 分｜平堤＋紅涼亭', tag: '背風・中高' },
+  { name: '山水漁港', type: 'main', lat: 23.5142, lng: 119.5975, info: '約 17 分｜南岸背風深場', tag: '背風・高' },
+  { name: '菜園漁港', type: 'main', lat: 23.5487, lng: 119.5951, info: '約 13 分｜內灣極平穩', tag: '背風・極高' },
+  { name: '石泉漁港', type: 'main', lat: 23.5509, lng: 119.5909, info: '約 11 分｜內灣黑鯛點', tag: '背風・極高' },
+  { name: '通樑漁港', type: 'main', lat: 23.6565, lng: 119.5553, info: '約 21 分｜退潮露底泥', tag: '背風・中高' },
+  { name: '竹灣漁港', type: 'main', lat: 23.6303, lng: 119.5240, info: '約 25 分｜2026/12 新突堤 50m', tag: '背風・高' },
+  { name: '赤馬漁港涼亭', type: 'main', lat: 23.5793, lng: 119.5130, info: '約 34 分｜寬平堤＋綠瓦涼亭', tag: '背風・中高' },
+  { name: '內垵南漁港', type: 'main', lat: 23.5656, lng: 119.5006, info: '約 37 分｜僅限港內平堤', tag: '背風・高' },
+  { name: '馬公港（官方開放區）', type: 'legal', lat: 23.5636, lng: 119.5641, info: '#2、#4–#8 碼頭｜須穿救生衣', tag: '合法開放' },
+  { name: '龍門尖山碼頭（官方開放區）', type: 'legal', lat: 23.5597, lng: 119.6680, info: '#1–#6、#9–#10｜須穿救生衣', tag: '合法開放' }
+];
+
+let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || JSON.parse(JSON.stringify(defaultExpenses));
+let map, ferryMap, markers = [];
+const ferryCoords = {
+  tongpan: [[23.5648, 119.5637], [23.5094, 119.5171]],
+  niaoyu: [[23.6537, 119.6197], [23.6662, 119.6606]],
+  hujing: [[23.5648, 119.5637], [23.4922, 119.5210]]
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'tab-map') {
+    if (!map) initMap();
+    setTimeout(() => map.invalidateSize(), 150);
+  }
+  if (id === 'tab-ferry-map') {
+    if (!ferryMap) initFerryMap();
+    setTimeout(() => ferryMap.invalidateSize(), 150);
+  }
+}
+
+function fmt(n) {
+  const rounded = Math.round(n * 100) / 100;
+  return '$' + rounded.toLocaleString('zh-TW', { minimumFractionDigits: rounded % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+}
+
+function renderBudget() {
+  const tbody = document.getElementById('budget-tbody');
+  tbody.innerHTML = '';
+  let total = 0, paid = 0, unpaid = 0;
+  const p = { '盧': 0, '士誠': 0, '金龍': 0 };
+
+  expenses.forEach((item, idx) => {
+    const amt = parseFloat(item.amount) || 0;
+    total += amt;
+    if (item.status === 'paid') paid += amt; else unpaid += amt;
+    if (item.split === '均分') { p['盧'] += amt/3; p['士誠'] += amt/3; p['金龍'] += amt/3; }
+    else if (item.split === '盧+士誠') { p['盧'] += amt===7874.95?3937.95:amt/2; p['士誠'] += amt===7874.95?3937:amt/2; }
+    else if (item.split === '盧') p['盧'] += amt;
+    else if (item.split === '士誠') p['士誠'] += amt;
+    else if (item.split === '金龍') p['金龍'] += amt;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="edit-input" value="${escapeHtml(item.name)}" onchange="updateExpense(${idx},'name',this.value)"></td>
+      <td><select class="edit-select" onchange="updateExpense(${idx},'cat',this.value)">${['機票','住宿','租車','交通','船資','釣餌/冰塊','保險','其他'].map(c=>`<option ${item.cat===c?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td class="num"><input class="edit-input amount" type="number" step="0.01" value="${amt}" oninput="updateExpense(${idx},'amount',this.value)"></td>
+      <td><select class="edit-select ${item.status==='paid'?'status-paid':'status-unpaid'}" onchange="updateExpense(${idx},'status',this.value)"><option value="paid" ${item.status==='paid'?'selected':''}>已付</option><option value="unpaid" ${item.status==='unpaid'?'selected':''}>未付</option></select></td>
+      <td><select class="edit-select" onchange="updateExpense(${idx},'split',this.value)">${['均分','盧+士誠','盧','士誠','金龍'].map(s=>`<option ${item.split===s?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td><input class="edit-input" value="${escapeHtml(item.note||'')}" onchange="updateExpense(${idx},'note',this.value)"></td>
+      <td><button class="btn btn-danger" onclick="deleteExpense(${idx})">刪除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('budget-total').textContent = fmt(total);
+  document.getElementById('budget-paid').textContent = fmt(paid);
+  document.getElementById('budget-unpaid').textContent = fmt(unpaid);
+  document.getElementById('budget-count').textContent = `共 ${expenses.length} 筆`;
+  document.getElementById('budget-paid-pct').textContent = total ? `佔 ${(paid/total*100).toFixed(1)}%` : '0%';
+  document.getElementById('budget-unpaid-pct').textContent = total ? `佔 ${(unpaid/total*100).toFixed(1)}%` : '0%';
+  document.getElementById('tfoot-total').textContent = fmt(total);
+  document.getElementById('tfoot-status').textContent = `已付 ${fmt(paid)} ｜ 未付 ${fmt(unpaid)}`;
+  document.getElementById('overview-total').textContent = fmt(total);
+  document.getElementById('overview-paid-note').textContent = `已付 ${fmt(paid)}｜未付 ${fmt(unpaid)}`;
+  document.getElementById('person-summary').innerHTML = `
+    <div class="person-card"><h4>盧志鴻</h4><div class="kpi-value">${fmt(p['盧'])}</div></div>
+    <div class="person-card"><h4>李士誠</h4><div class="kpi-value">${fmt(p['士誠'])}</div></div>
+    <div class="person-card"><h4>李金龍</h4><div class="kpi-value">${fmt(p['金龍'])}</div></div>
+  `;
+}
+
+function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function updateExpense(idx, field, val) {
+  expenses[idx][field] = field === 'amount' ? (parseFloat(val) || 0) : val;
+  saveToLocal(false);
+  if (field === 'status' || field === 'split' || field === 'amount') renderBudget();
+}
+function addExpenseRow() {
+  expenses.push({ id: Date.now(), name: '新費用項目', cat: '船資', amount: 0, status: 'unpaid', split: '均分', note: '' });
+  saveToLocal(false); renderBudget(); showToast('已新增項目');
+}
+function deleteExpense(idx) {
+  if (confirm(`確定刪除「${expenses[idx].name}」？`)) { expenses.splice(idx, 1); saveToLocal(false); renderBudget(); }
+}
+function saveToLocal(toast = true) { localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses)); if (toast) showToast('已儲存'); }
+function saveChecklist() {
+  const st = {};
+  document.querySelectorAll('#checklist-ul input[type="checkbox"]').forEach(c => st[c.id] = c.checked);
+  localStorage.setItem(STORAGE_KEY + '_chk', JSON.stringify(st));
+}
+function loadChecklist() {
+  const st = JSON.parse(localStorage.getItem(STORAGE_KEY + '_chk') || '{}');
+  Object.keys(st).forEach(k => { const el = document.getElementById(k); if (el) el.checked = st[k]; });
+}
+function resetData() {
+  if (confirm('還原預設費用資料？')) { expenses = JSON.parse(JSON.stringify(defaultExpenses)); localStorage.removeItem(STORAGE_KEY); renderBudget(); }
+}
+function downloadUpdatedHTML() {
+  const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '2027_澎湖六天釣遊簡報_v2.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('已下載 v2 HTML');
+}
+
+function addGoogleTiles(targetMap) {
+  L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { attribution: '&copy; Google Maps', maxZoom: 19 }).addTo(targetMap);
+}
+
+function makePin(color) {
+  return L.divIcon({
+    className: 'custom-pin',
+    html: `<div style="background:${color};width:15px;height:15px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
+    iconSize: [15, 15], iconAnchor: [7.5, 7.5]
+  });
+}
+
+function initFerryMap() {
+  ferryMap = L.map('ferry-map').setView([23.585, 119.595], 10);
+  addGoogleTiles(ferryMap);
+
+  const lines = [
+    { key: 'tongpan', color: '#0f766e', label: '2/9 桶盤航線（08:30 去 / 16:30 回）' },
+    { key: 'niaoyu',  color: '#2563eb', label: '2/10 鳥嶼航線（07:15 去 / 16:30 回）' },
+    { key: 'hujing',  color: '#9333ea', label: '2/12 虎井航線（09:30 去 / 17:00 回）' }
+  ];
+  lines.forEach(l => {
+    const pts = ferryCoords[l.key];
+    L.polyline(pts, { color: l.color, weight: 4, dashArray: '8,6' }).addTo(ferryMap).bindPopup(l.label);
+    L.marker(pts[0], { icon: makePin(l.color) }).addTo(ferryMap).bindPopup('出發港：' + l.label);
+    L.marker(pts[1], { icon: makePin(l.color) }).addTo(ferryMap).bindPopup('登島港：' + l.label);
+  });
+  L.marker([23.5787, 119.6041], { icon: makePin('#d97706') }).addTo(ferryMap).bindPopup('海角 203 民宿');
+}
+
+function focusFerry(key) {
+  if (!ferryMap) initFerryMap();
+  ferryMap.fitBounds(ferryCoords[key], { padding: [50, 50] });
+}
+
+function getColor(type) {
+  if (type === 'island') return '#0f766e';
+  if (type === 'legal') return '#16a34a';
+  if (type === 'base') return '#d97706';
+  return '#1d4ed8';
+}
+
+function initMap() {
+  map = L.map('map').setView([23.575, 119.585], 11);
+  addGoogleTiles(map);
+  filterMap('all', document.querySelector('#tab-map .filter-btn'));
+}
+
+function filterMap(type, btn) {
+  if (btn) {
+    document.querySelectorAll('#tab-map .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  const list = document.getElementById('spot-list');
+  list.innerHTML = '';
+
+  const filtered = type === 'all' ? mapSpots : mapSpots.filter(s => s.type === type);
+  filtered.forEach(s => {
+    const color = getColor(s.type);
+    const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+    const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=23.5787,119.6041&destination=${s.lat},${s.lng}&travelmode=driving`;
+    const m = L.marker([s.lat, s.lng], { icon: makePin(color) }).addTo(map)
+      .bindPopup(`<strong>${s.name}</strong><br>${s.info}<br><a href="${gmapUrl}" target="_blank">Google 地圖</a> ${s.type!=='island'?`<a href="${dirUrl}" target="_blank">導航</a>`:''}`);
+    markers.push(m);
+
+    const item = document.createElement('div');
+    item.className = 'spot-item';
+    item.innerHTML = `
+      <div class="spot-name"><span>${s.name}</span><span style="color:${color};">● ${s.tag}</span></div>
+      <div class="spot-meta">${s.info}</div>
+      <div class="spot-links"><a href="${gmapUrl}" target="_blank">Google 地圖</a>${s.type!=='island'?`<a href="${dirUrl}" target="_blank">導航路線</a>`:''}</div>
+    `;
+    item.onclick = () => { map.setView([s.lat, s.lng], 14); m.openPopup(); };
+    list.appendChild(item);
+  });
+}
+
+renderBudget();
+loadChecklist();
+</script>
+</body>
+</html>
